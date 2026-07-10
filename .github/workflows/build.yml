@@ -1,0 +1,46 @@
+name: Build All MLKit APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        sample:
+          - vision-quickstart
+          - digitalink
+          - codescanner
+          - langid
+          - smartreply
+          - translate
+          - translate-showcase
+          - documentscanner
+          - entityextraction
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build ${{ matrix.sample }}
+        working-directory: android/${{ matrix.sample }}
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.sample }}-debug
+          path: android/${{ matrix.sample }}/app/build/outputs/apk/debug/*.apk
